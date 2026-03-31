@@ -48,8 +48,16 @@ Key commands:
 | `add-effect <track> <device>` | Add an audio or MIDI effect |
 | `play <scene N \| arrangement \| stop>` | Control playback |
 | `stamp-to-arrangement` | Copy session scenes into the arrangement |
-| `search-browser <query>` | Search the Ableton library (samples, presets) |
+| `search-browser <query>` | Search the Ableton library (samples, presets) — see note below |
 | `call <toolName> [json]` | Raw passthrough to any Producer Pal tool |
+
+### Browser search — heads up
+
+`search-browser` is super hacky and isn't especially useful yet. It works by querying Ableton's local SQLite database directly (`~/Library/Application Support/Ableton/Live Database/Live-files-*.db`). The Ableton LOM doesn't expose a search API, so this is a workaround that reads a private, undocumented database format. It picks the most recently modified `.db` file and queries it read-only.
+
+This means it can break silently if Ableton changes its database schema in a future version. Results also reflect the database state at the time of the last Ableton scan — newly added files may not appear until Ableton re-indexes the library.
+
+Results include a browser path (e.g. `Packs > Drums > Kicks`), not a filesystem path, so files can't be loaded programmatically — you have to locate and drag them in manually from Ableton's browser.
 
 ## Project structure
 
