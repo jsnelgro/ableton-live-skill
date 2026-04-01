@@ -18,6 +18,7 @@ Always run these steps before making changes:
 2. **Read Live Set** — `ppal list-tracks` — track names, indices, instruments
 3. **Read drum map before writing drum MIDI** — `ppal read-track N --include drum-map` — pad pitches vary per kit; never assume General MIDI
 4. **Check available devices before adding one** — `ppal list-devices` — lists all instruments and effects by category; never assume a device name is available
+5. **Check a track's current device chain** — `ppal list-devices N` — shows devices on that track with paths (e.g. `t5/d2`)
 
 ## Script Client
 
@@ -37,6 +38,16 @@ ppal create-clips '[{"slot":"0/0","length":"4:0","notes":"..."},{"slot":"1/0",..
 ppal add-effect 2 "Auto Filter"
 ppal add-effect 5 Compressor --params "Threshold=-18\nRatio=3.5\nAttack=40\nRelease=150"
 ppal add-midi-effect 0 "Arpeggiator"
+ppal insert-effect 5 Overdrive --at 1                  # insert before existing effects (not at end)
+ppal insert-effect 5 Overdrive --at 1 --params "Drive=18\nDry/Wet=65"
+ppal set-param t5/d2 "Dry/Wet" 65                      # set a single device param by path
+ppal set-param t2/d1 Feedback 72
+ppal set-volume 1 -4dB                                 # set track fader in dB
+ppal set-volume 6 0dB                                  # 0dB = normalized 0.85 (unity)
+ppal set-volume rt0 -6dB                               # return track (rt0=A, rt1=B)
+ppal set-send 5 A 40%                                  # send track 5 → return A at 40% of unity
+ppal set-send 5 B -12dB
+ppal list-devices 5                                    # show device chain on track 5 with paths
 ppal update-clip 0/0 --notes "v100 C3 1|1,3" --mode replace
 ppal duplicate track 2 --name "Bass Copy"
 ppal duplicate scene 0 --name "Chorus"
@@ -63,7 +74,11 @@ Key points:
 - `create-clips` fires multiple clips in parallel — use this when building multi-track loops
 - `update-clip` resolves the clip ID from the slot automatically — prefer this over `call ppal-update-clip`
 - `add-effect` / `add-midi-effect` accept `--params` to set device params in the same step
-- `read-device-params` is the first thing to run when dialing in any device — shows names, values, ranges, enum options
+- `insert-effect` / `insert-midi-effect` use `--at <index>` to place a device at a specific chain position; use this instead of add-effect when order matters (e.g. inserting before reverb)
+- `set-param` is the preferred way to update a single device parameter — cleaner than `call ppal-update-device`
+- `set-volume` / `set-send` accept dB values (e.g. `-6dB`) or normalized 0–1; use `rtN` for return tracks
+- `list-devices N` shows the device chain on a specific track with paths — use this to find device paths before calling `set-param` or `set-eq-band`
+- `read-device-params` is the first thing to run when dialing in any device — shows names, values, ranges, enum options; **always read params before writing to avoid setting values in the wrong units or range**
 - `set-eq-band` accepts Q in display units and resolves the normalized value via binary search — always use this instead of setting `N Q A` directly
 - `duplicate` reads the object first to resolve its ID, then duplicates — works for tracks, scenes, and clips
 - `capture-scene` locks currently playing clips into a new scene — use after building a loop in session view

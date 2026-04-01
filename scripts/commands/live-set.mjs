@@ -29,12 +29,28 @@ export async function cmdListTracks() {
  * @param {Record<string, string | string[]>} flags
  */
 export async function cmdReadTrack(positional, flags) {
-  const trackIndex = Number(positional[0]);
-  if (isNaN(trackIndex)) {
-    throw new Error("Usage: read-track <trackIndex> [--include <sections...>]");
-  }
+  const arg = positional[0];
+  if (!arg) throw new Error("Usage: read-track <trackIndex|rtN> [--include <sections...>]");
+
   const include = flags["--include"] ? [flags["--include"]].flat() : ["session-clips"];
-  const raw = await callTool("ppal-read-track", { trackIndex, include });
+
+  // Support return tracks: rt0, rt1, A, B
+  const lower = arg.toLowerCase();
+  let args;
+  if (lower.startsWith("rt")) {
+    const idx = Number(lower.slice(2));
+    if (isNaN(idx)) throw new Error(`Invalid return track: "${arg}". Use rt0, rt1, etc.`);
+    args = { returnTrackIndex: idx, include };
+  } else if (/^[a-z]$/.test(lower)) {
+    const idx = lower.charCodeAt(0) - 97;
+    args = { returnTrackIndex: idx, include };
+  } else {
+    const trackIndex = Number(arg);
+    if (isNaN(trackIndex)) throw new Error(`Invalid track index: "${arg}"`);
+    args = { trackIndex, include };
+  }
+
+  const raw = await callTool("ppal-read-track", args);
   const data = parseResult(raw);
   console.log(data ? fmtReadTrack(data) : raw);
 }

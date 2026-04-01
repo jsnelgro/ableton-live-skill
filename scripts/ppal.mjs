@@ -11,7 +11,8 @@ import { cmdConnect, cmdListTracks, cmdReadTrack, cmdSetTempo, cmdSetKey, cmdRen
 import { cmdListTools, cmdDescribe, cmdCall } from "./commands/tools.mjs";
 import { cmdScaffoldTrack, cmdDuplicate } from "./commands/tracks.mjs";
 import { cmdPlay, cmdCreateClips, cmdUpdateClip, cmdCaptureScene } from "./commands/clips.mjs";
-import { cmdListDevices, cmdAddEffect, cmdReadDeviceParams, cmdSetEqBand } from "./commands/devices.mjs";
+import { cmdListDevices, cmdAddEffect, cmdInsertEffect, cmdSetParam, cmdReadDeviceParams, cmdSetEqBand } from "./commands/devices.mjs";
+import { cmdSetVolume, cmdSetSend } from "./commands/mixer.mjs";
 import { cmdScaffoldDrums, cmdBuildLoop } from "./commands/drums.mjs";
 import { cmdStampToArrangement, cmdReadArrangement } from "./commands/arrangement.mjs";
 import { cmdSearchBrowser } from "./commands/search-browser.mjs";
@@ -61,12 +62,14 @@ Commands:
   list-tracks
       Show all tracks with indices and instruments.
 
-  read-track <N> [--include <section...>]
-      Read a specific track. Sections: session-clips arrangement-clips drum-map
+  read-track <N|rtN> [--include <section...>]
+      Read a specific track. Use rtN (e.g. rt0) for return tracks.
+      Sections: session-clips arrangement-clips drum-map devices
       Default include: session-clips
 
-  list-devices [--search <query>]
-      List available instruments and effects, optionally filtered by name.
+  list-devices [<trackIndex>] [--search <query>]
+      Without trackIndex: list all available instruments and effects.
+      With trackIndex: show the device chain on that track (e.g. list-devices 5).
 
   scaffold-track <name> <device> [--scene N] [--length bar:beat] [--notes <midi>]
       Create a MIDI track, add an instrument, and create a clip.
@@ -99,6 +102,20 @@ Commands:
 
   add-midi-effect <trackIndex> <deviceName> [--params "name=value\\n..."]
       Add a MIDI effect to a track, optionally setting params immediately.
+
+  insert-effect <trackIndex> <deviceName> --at <index> [--params "name=value\\n..."]
+  insert-midi-effect <trackIndex> <deviceName> --at <index> [--params "name=value\\n..."]
+      Insert an effect at a specific position. Displaces existing devices forward.
+
+  set-param <devicePath> <paramName> <value>
+      Set a single device parameter. e.g. set-param t2/d5 Feedback 68
+
+  set-volume <trackIndex|rtN> <value>
+      Set track fader. Value: dB (e.g. -6dB, 0dB) or normalized 0-1.
+      rtN targets return tracks (rt0 = A-Reverb, rt1 = B-Delay).
+
+  set-send <trackIndex> <A|B|0|1> <value>
+      Set send level. Value: dB, normalized 0-1, or percent (e.g. 50%).
 
   read-device-params <path> [--search <query>]
       List all parameters for a device with current values, ranges, and enum options.
@@ -162,6 +179,11 @@ async function main() {
     case "list-devices":         return cmdListDevices(positional, flags);
     case "add-effect":           return cmdAddEffect(positional, flags, "audio");
     case "add-midi-effect":      return cmdAddEffect(positional, flags, "midi");
+    case "insert-effect":        return cmdInsertEffect(positional, flags, "audio");
+    case "insert-midi-effect":   return cmdInsertEffect(positional, flags, "midi");
+    case "set-param":            return cmdSetParam(positional);
+    case "set-volume":           return cmdSetVolume(positional);
+    case "set-send":             return cmdSetSend(positional);
     case "read-device-params":   return cmdReadDeviceParams(positional, flags);
     case "set-eq-band":          return cmdSetEqBand(positional, flags);
     case "scaffold-drums":       return cmdScaffoldDrums(positional, flags);
